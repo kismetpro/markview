@@ -24,6 +24,7 @@ at the same level, without `[brackets]`.
 ### Fixed
 
 - Give dark text clearer strokes on light pages, including at high display scales (#102).
+- Keep SVG images and Mermaid diagrams at a consistent initial size when reopening the image viewer.
 
 ## 0.6.1 - 2026-11-30
 
