@@ -186,6 +186,8 @@ impl<P: super::SendEvent> App<P> {
 					self.show_panel(PanelPage::Closed);
 				}
 				self.select_tab(index);
+				self.ebook_pages = None;
+				self.ebook_settle();
 			}
 			ChromeCommand::CloseTab(index) => self.close_tab(index),
 			_ => unreachable!("not a tab command"),
