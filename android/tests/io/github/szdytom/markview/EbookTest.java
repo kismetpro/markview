@@ -9,22 +9,25 @@ public class EbookTest extends AndroidTest {
         openReader();
         tap("Settings");
         waitFor(s -> s.optString("panel").equals("Settings(Generic)"));
+        revealEbookMode();
         tap("EbookMode");
         JSONObject enabled = waitFor(s ->
             s.optBoolean("ebook_mode") && s.optBoolean("ebook_volume_paging"));
-        JSONArray starts = enabled.getJSONObject("ebook_page").getJSONArray("starts");
-        require(starts.length() > 0, "E-book mode splits the document into pages");
+        JSONArray splits = enabled.getJSONObject("ebook_page").getJSONArray("starts");
+        require(splits.length() > 0, "E-book mode splits the document into pages");
         screenshot("ebook-mode");
         pressKey(KeyEvent.KEYCODE_BACK);
         waitFor(s -> s.optString("panel").equals("Closed") && s.optBoolean("ready"));
 
-        double first = state().getDouble("scroll");
+        JSONObject paged = state();
+        double first = paged.getDouble("scroll");
+        JSONArray starts = paged.getJSONObject("ebook_page").getJSONArray("starts");
+        double second = starts.getDouble(0);
+        require(second > first, "E-book pages have a following start");
         pressKey(KeyEvent.KEYCODE_VOLUME_DOWN);
-        waitFor(s -> s.optDouble("scroll") > first);
-        double second = state().getDouble("scroll");
+        waitFor(s -> Math.abs(s.optDouble("scroll") - second) < 0.01);
         pressKey(KeyEvent.KEYCODE_VOLUME_UP);
         waitFor(s -> Math.abs(s.optDouble("scroll") - first) < 0.01);
-        require(second > first, "Volume keys turn whole pages in either direction: " + first + " -> " + second);
 
         JSONObject before = state();
         float x = (float)(before.getJSONArray("dimensions").getDouble(0) * 0.8);
@@ -37,6 +40,7 @@ public class EbookTest extends AndroidTest {
 
         tap("Settings");
         waitFor(s -> s.optString("panel").equals("Settings(Generic)"));
+        revealEbookMode();
         tap("EbookMode");
         waitFor(s -> !s.optBoolean("ebook_mode") && !s.optBoolean("ebook_volume_paging"));
         pressKey(KeyEvent.KEYCODE_VOLUME_DOWN);
@@ -44,5 +48,16 @@ public class EbookTest extends AndroidTest {
         require(Math.abs(unchanged - first) < 0.01,
             "Volume keys keep their system role outside e-book mode");
         pass("E-book mode pages instantly with volume keys and half-screen taps");
+    }
+    private void revealEbookMode() throws Exception {
+        for (int i = 0; i < 8 && button(state(), "EbookMode") == null; i++) {
+            JSONArray panel = state().getJSONArray("panel_rect");
+            float x = (float)(panel.getDouble(0) + panel.getDouble(2) / 2);
+            float middle = (float)(panel.getDouble(1) + panel.getDouble(3) / 2);
+            float end = middle - 140;
+            swipe(x, middle, x, end);
+            swipe(x, end, x, end);
+        }
+        require(button(state(), "EbookMode") != null, "E-book mode control is reachable");
     }
 }
