@@ -112,6 +112,10 @@ jobs:
         with:
           toolchain: ${{ steps.config.outputs.rust-version }}
           targets: x86_64-linux-android
+      - name: Install pinned license collector
+        env:
+          ABOUT_VERSION: ${{ steps.config.outputs.cargo-about }}
+        run: cargo install cargo-about --version "$ABOUT_VERSION" --locked --features cli
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
