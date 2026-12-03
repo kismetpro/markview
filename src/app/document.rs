@@ -453,7 +453,9 @@ impl<P: super::SendEvent> App<P> {
 		// The tree follows the clicked tab, so a collapsed branch cannot
 		// hide its entry.
 		self.expand_folder_to_tab();
+		self.ebook_pages = None;
 		self.apply_anchor();
+		self.ebook_settle();
 		self.redraw();
 		switched
 	}
