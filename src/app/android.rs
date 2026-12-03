@@ -119,6 +119,17 @@ impl<P: super::SendEvent> App<P> {
 		});
 		snapshot["search_query"] =
 			self.readers.session.search.input.text().into();
+		snapshot["ebook_mode"] = self.preferences.values.ebook_mode.into();
+		snapshot["ebook_volume_paging"] = self.ebook_volume_paging().into();
+		snapshot["ebook_page"] = self.ebook_pages.as_ref().map_or(
+			serde_json::Value::Null,
+			|pages| {
+				serde_json::json!({
+					"offset": pages.pages.offset,
+					"starts": pages.pages.starts,
+				})
+			},
+		);
 		snapshot["url_query"] = self.url_input.text().into();
 		let rect = self.search_input_rect();
 		snapshot["search_rect"] =

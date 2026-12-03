@@ -65,6 +65,8 @@ pub(crate) enum SettingsCommand {
 	PreviewDelay(crate::settings::PreviewDelay),
 	/// Step the reader's scroll-speed multiplier by whole steps.
 	ScrollSpeed(i8),
+	/// Toggle page-at-a-time reading for e-ink screens.
+	EbookMode,
 	SidebarWidth(crate::settings::Sidebar, i8),
 	/// First-line paragraph indent in whole em units.
 	Indent(u8),

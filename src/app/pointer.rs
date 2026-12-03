@@ -572,6 +572,14 @@ impl<P: super::SendEvent> App<P> {
 		if self.pointer_in_panel() {
 			return;
 		}
+		let (x, y) = self.interaction.pointer.cursor();
+		if self.ebook_zone(x, y).is_some()
+			&& !self.interaction.overlays.dropdown_open()
+		{
+			self.interaction.widgets.focus = None;
+			self.readers.session.cancel_scroll_animation();
+			return;
+		}
 		self.interaction.widgets.focus = None;
 		if self.press_scrollbar() {
 			return;
@@ -639,6 +647,15 @@ impl<P: super::SendEvent> App<P> {
 			self.redraw();
 			return;
 		}
+		if !self.interaction.pointer.dragged()
+			&& let Some(forward) = self.ebook_zone(point.0, point.1)
+		{
+			self.readers.session.cancel_scroll_animation();
+			self.ebook_turn(forward);
+			self.refresh_hover();
+			self.redraw();
+			return;
+		}
 		if self.interaction.overlays.modal_open()
 			|| self.interaction.overlays.quick_open.open()
 		{
@@ -693,6 +710,10 @@ impl<P: super::SendEvent> App<P> {
 		LINE_STEP * self.scroll_speed()
 	}
 	pub(super) fn scroll_by(&mut self, dy: f32) {
+		if self.ebook_mode() && dy != 0.0 {
+			self.ebook_turn(dy > 0.0);
+			return;
+		}
 		if self.scroll_start(self.animations.scrolls.wheel(
 			dy,
 			Instant::now(),
@@ -708,6 +729,10 @@ impl<P: super::SendEvent> App<P> {
 	}
 	/// A discrete scroll step, eased to its destination.
 	pub(super) fn scroll_step(&mut self, dy: f32) {
+		if self.ebook_mode() && dy != 0.0 {
+			self.ebook_turn(dy > 0.0);
+			return;
+		}
 		let mode = if eases(dy) {
 			markview_interaction::WheelMode::Detent
 		} else {
@@ -734,6 +759,10 @@ impl<P: super::SendEvent> App<P> {
 		dy: f32,
 		mode: markview_interaction::WheelMode,
 	) {
+		if self.ebook_mode() && dy != 0.0 {
+			self.ebook_turn(dy > 0.0);
+			return;
+		}
 		if self.interaction.overlays.quick_open.open() {
 			self.wheel_quick_open(self.animations.scrolls.wheel(
 				dy,

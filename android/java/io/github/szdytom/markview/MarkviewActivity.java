@@ -38,6 +38,7 @@ public class MarkviewActivity extends NativeActivity {
         public NativePanic(String details) { super(details); }
     }
     private static final int OPEN = 10, SAVE = 11, TREE = 12, ASSETS = 13, ALL_FILES = 14;
+    private static final int EBOOK_PAGE = 8;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Map<String, Uri> exports = new ConcurrentHashMap<>();
     private android.view.View inputView;
@@ -49,8 +50,16 @@ public class MarkviewActivity extends NativeActivity {
     private String errorDetails;
     private String outputName;
     private File assetDirectory;
+    private int pagedVolumeKeys;
+    private boolean ebookVolumePagingAvailable = true;
     private static native void nativeResult(int kind, String path);
     private static native void nativeDelete(int before, int after, boolean codePoints);
+    /**
+     * Whether e-book mode is active and the reading surface owns input.
+     * Panels, drawers, modals, search, text input, the image viewer and
+     * transient gestures must all make this false.
+     */
+    static native boolean nativeEbookVolumePaging();
     static native String nativeSharedUrl(String text);
     static native String nativeSnapshot();
     static native boolean nativeBridgeReferencesReleased();
@@ -176,10 +185,58 @@ public class MarkviewActivity extends NativeActivity {
         attempt("Receive document", -1, () -> receive(getIntent()));
     }
     @Override public void onBackPressed() { deliver(3, null); }
+    /**
+     * Claims volume keys for paging only while Rust reports e-book mode
+     * with no panel or modal owning input. Unclaimed keys keep their system
+     * volume role.
+     *
+     * `NativeActivity` hands keys to its native input queue first. The platform
+     * wrapper returns volume keys unhandled, so they reach this activity.
+     * A held key emits one page event; repeats and its release are swallowed
+     * only when its first press was claimed.
+     */
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        int key = event.getKeyCode();
+        if (key == android.view.KeyEvent.KEYCODE_VOLUME_UP || key == android.view.KeyEvent.KEYCODE_VOLUME_DOWN)
+            return volumeKey(event, key) || super.dispatchKeyEvent(event);
+        return super.dispatchKeyEvent(event);
+    }
+    private boolean volumeKey(android.view.KeyEvent event, int key) {
+        int claimed = key == android.view.KeyEvent.KEYCODE_VOLUME_DOWN ? 1 : 2;
+        if (event.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+            if ((pagedVolumeKeys & claimed) != 0) return true;
+            if (event.getRepeatCount() != 0) return false;
+            if (destroyed || fatalError || inputOwned() || !volumePaging()) return false;
+            pagedVolumeKeys |= claimed;
+            deliver(EBOOK_PAGE, key == android.view.KeyEvent.KEYCODE_VOLUME_DOWN ? "forward" : "backward");
+            return true;
+        }
+        if (event.getAction() == android.view.KeyEvent.ACTION_UP && (pagedVolumeKeys & claimed) != 0) {
+            pagedVolumeKeys &= ~claimed;
+            return true;
+        }
+        return false;
+    }
+    private boolean inputOwned() {
+        return inputMenu != null
+            || (inputView != null && inputView.hasFocus());
+    }
+    private boolean volumePaging() {
+        if (!ebookVolumePagingAvailable) return false;
+        try { return nativeEbookVolumePaging(); }
+        catch (UnsatisfiedLinkError error) {
+            ebookVolumePagingAvailable = false;
+            return false;
+        }
+    }
     @Override public void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
         attempt("Receive document", -1, () -> receive(intent));
+    }
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        if (!hasFocus) pagedVolumeKeys = 0;
+        super.onWindowFocusChanged(hasFocus);
     }
     private void receive(Intent intent) {
         Uri uri = intent.getData();
@@ -518,6 +575,7 @@ public class MarkviewActivity extends NativeActivity {
     }
     @Override public void onDestroy() {
         synchronized (this) { destroyed = true; }
+        pagedVolumeKeys = 0;
         io.shutdownNow();
         if (errorDialog != null) errorDialog.dismiss();
         super.onDestroy();

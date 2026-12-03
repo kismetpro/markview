@@ -10,6 +10,7 @@ pub fn phone_layout() -> bool {
 pub fn smallest_width_dp() -> i32 {
 	0
 }
+pub fn set_ebook_volume_paging(_: bool) {}
 pub fn insets(_: u32, _: u32, _: f32) -> [f32; 4] {
 	[0.0; 4]
 }

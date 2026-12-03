@@ -35,6 +35,7 @@ toolbar_settings = "設定"
 
 # Section headings.
 section_diagnostics = "診断"
+section_ebook = "電子書籍"
 section_interface = "インターフェース"
 section_language_code = "言語とコード"
 section_project = "プロジェクト"
@@ -56,6 +57,7 @@ settings_dialect_obsidian_forced = "Obsidian ではハイライトが強制 ON �
 settings_column_width = "行幅"
 settings_decrease = "狭く"
 settings_english_hyphenation = "英語のハイフネーション"
+settings_ebook_mode = "電子ペーパー改ページ"
 settings_font_default = "デフォルト"
 settings_font_monospace = "等幅フォント"
 settings_font_monospace_han = "等幅フォント · 漢字"

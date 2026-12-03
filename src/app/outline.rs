@@ -370,6 +370,7 @@ impl<P: super::SendEvent> App<P> {
 		}
 		if self.interaction.overlays.outline.open() {
 			self.interaction.close_outline();
+			self.sync_ebook_key_input();
 			self.redraw();
 			return;
 		}
@@ -381,6 +382,7 @@ impl<P: super::SendEvent> App<P> {
 				rows.iter().copied().take_while(|row| *row <= index).last()
 			});
 		self.interaction.toggle_outline(entries, current);
+		self.sync_ebook_key_input();
 		// A remembered selection may no longer be on screen: a shorter document
 		// drops the entry and a collapsed parent hides it. Seed from the
 		// reading position so Enter never activates a row the drawer cannot

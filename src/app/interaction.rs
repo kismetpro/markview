@@ -198,6 +198,7 @@ impl<P: super::SendEvent> App<P> {
 				self.readers.session.cancel_scroll_animation();
 				self.tab_strip.cancel_drag();
 				self.toggle_settings();
+				self.sync_ebook_key_input();
 				if self.interaction.panel_open() {
 					self.dispatch_ui(super::ui_model::Message::Settings(
 						super::settings_panel::Message::ResetPreview,
@@ -208,6 +209,7 @@ impl<P: super::SendEvent> App<P> {
 			}
 			ChromeCommand::SettingsTab(tab) => {
 				self.show_panel(PanelPage::Settings(tab));
+				self.sync_ebook_key_input();
 				self.refresh_settings_resources(true);
 				self.interaction.widgets.focus = None;
 				self.redraw();
@@ -393,6 +395,11 @@ impl<P: super::SendEvent> App<P> {
 		if self.args.mode == Mode::Window {
 			self.preferences.changed(field);
 		}
+		self.ebook_pages = None;
+		if field == Some(Setting::EbookMode) {
+			self.ebook_settle();
+		}
+		self.sync_ebook_key_input();
 	}
 
 	/// Drops state derived from the previous parse before the dialect-triggered
@@ -686,6 +693,7 @@ impl<P: super::SendEvent> App<P> {
 		self.services
 			.handle
 			.configure_http(&self.preferences.values);
+		self.ebook_pages = None;
 		self.sync_session_settings();
 		self.reload_styles();
 		if (dialect_changed || self.options() != options)

@@ -252,6 +252,7 @@ impl<P: super::SendEvent> App<P> {
 		self.interaction.widgets.focus = None;
 		self.interaction.pointer.release();
 		self.dialog_open = true;
+		self.sync_ebook_key_input();
 		self.export.rebuild = false;
 		self.export.watch_request = watch;
 		self.export.running = true;
@@ -392,6 +393,7 @@ impl<P: super::SendEvent> App<P> {
 	/// Receives one export result on the event loop.
 	pub(super) fn export_finished(&mut self, outcome: ExportOutcome) {
 		self.dialog_open = false;
+		self.sync_ebook_key_input();
 		let rebuild = std::mem::take(&mut self.export.rebuild);
 		let watch = std::mem::take(&mut self.export.watch_request);
 		match outcome {

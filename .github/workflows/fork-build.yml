@@ -1,0 +1,81 @@
+name: Fork build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/fork-build.yml
+      - android/**
+      - assets/locales/**
+      - Cargo.toml
+      - Cargo.lock
+      - crates/markview-**
+      - rust-toolchain.toml
+      - src/**
+      - tests/**
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
+  # Keep every Rust job's artifacts on the runner, not on the user's disk.
+  CARGO_TARGET_DIR: target
+
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: fork-rust-tests
+      - name: Install native build libraries
+        run: bash scripts/ci_install_packages.sh libfontconfig1-dev libxkbcommon-dev libwayland-dev
+      - name: E-book paging and settings tests
+        run: |
+          cargo test -p markview-layout --locked --lib pagination::tests::
+          cargo test -p markview-layout --locked --lib paginate::
+          cargo test -p markview --locked --lib app::ebook::tests::
+          cargo test -p markview --locked --lib app::settings_panel::tests::
+          cargo test -p markview --locked --lib settings::tests::
+          cargo test -p markview --locked --lib settings::proptests::
+          cargo test -p markview --locked --lib lang::tests::
+      - name: Source formatting
+        run: cargo fmt --all -- --check
+      - name: Android build orchestration tests
+        run: python3 -m unittest discover -s android -p 'test_build.py'
+
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-android
+        id: android
+        with:
+          cache-key: fork-android-debug
+      - name: Build arm64 debug APK
+        run: python3 android/build.py --abi arm64-v8a
+      - name: Verify and stage the APK
+        env:
+          BUILD_TOOLS: ${{ steps.android.outputs.build-tools }}
+        run: |
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify target/android/markview-android-debug.apk
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/zipalign" -c -P 16 4 target/android/markview-android-debug.apk
+          mkdir -p out
+          cp target/android/markview-android-debug.apk out/markview-arm64-debug.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: markview-arm64-debug-apk
+          path: out/markview-arm64-debug.apk
+          if-no-files-found: error
+          retention-days: 90

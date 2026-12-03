@@ -31,6 +31,7 @@ impl<P: super::SendEvent> App<P> {
 	) {
 		if let Resource::SelectImage(source) = resource {
 			self.dialog_open = true;
+			self.sync_ebook_key_input();
 			let proxy = self.proxy.clone();
 			let document = self.readers.session.path.clone();
 			let revision = self.readers.session.content_version;

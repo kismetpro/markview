@@ -118,6 +118,7 @@ impl Preferences {
 			codeblock_wrap: settings.codeblock_wrap,
 			codeblock_copy: settings.codeblock_copy,
 			scroll_speed: settings.scroll_speed,
+			ebook_mode: settings.ebook_mode,
 			single_instance: settings.single_instance,
 			restore_session: settings.restore_session,
 			footer_path: settings.footer_path,

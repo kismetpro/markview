@@ -195,7 +195,10 @@ impl<P: super::SendEvent> App<P> {
 					self.apply_saved_settings();
 				}
 			}
-			Event::AndroidBack => self.android_back(),
+			Event::AndroidBack => {
+				self.android_back();
+				self.sync_ebook_key_input();
+			}
 			Event::AndroidConfiguration => {
 				self.sync_refresh_rate();
 				self.tab_strip.phone =
@@ -209,6 +212,9 @@ impl<P: super::SendEvent> App<P> {
 				}
 				self.tab_strip.reveal_active = true;
 				self.redraw();
+			}
+			Event::AndroidEbookPage(forward) => {
+				self.ebook_turn(forward);
 			}
 			#[cfg(debug_assertions)]
 			Event::AndroidInspect(send) => {
@@ -229,6 +235,7 @@ impl<P: super::SendEvent> App<P> {
 				file,
 			} => {
 				self.dialog_open = false;
+				self.sync_ebook_key_input();
 				if self.readers.session.path == document
 					&& self.readers.session.content_version == revision
 					&& self.readers.session.security.origin
@@ -309,12 +316,14 @@ impl<P: super::SendEvent> App<P> {
 			} => self.folder_loaded(generation, select, result),
 			Event::Open(path) => {
 				self.dialog_open = false;
+				self.sync_ebook_key_input();
 				if let Some(path) = path {
 					self.route_open(path);
 				}
 			}
 			Event::Picked(path) => {
 				self.dialog_open = false;
+				self.sync_ebook_key_input();
 				if let Some(path) = path {
 					self.open(path);
 				}
@@ -443,6 +452,8 @@ impl<P: super::SendEvent> App<P> {
 						};
 						self.status.set_message(message);
 						self.apply_anchor();
+						self.ebook_settle();
+						self.sync_ebook_key_input();
 						self.search_tick();
 						self.apply_search_navigation();
 						if let Some(w) = &self.window {

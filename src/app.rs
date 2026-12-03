@@ -7,6 +7,7 @@ mod dm;
 mod document;
 mod document_view;
 pub(crate) mod dropdown;
+mod ebook;
 mod export;
 mod export_panel;
 mod file_search;
@@ -157,6 +158,7 @@ enum Event {
 	DeviceLost,
 	AndroidBack,
 	AndroidConfiguration,
+	AndroidEbookPage(bool),
 	AndroidOpenUrl(String),
 	AndroidInputText(String),
 	AndroidInputDelete {
@@ -425,6 +427,8 @@ struct App<P = EventProxy> {
 	fatal: Option<String>,
 	/// The one export in flight, the live watch target and the PNG strip loop.
 	export: export::Session,
+	/// Screen-sized page starts for e-book mode, tied to their layout pass.
+	ebook_pages: Option<ebook::PaginationCache>,
 }
 impl<P> Drop for App<P> {
 	fn drop(&mut self) {
@@ -576,6 +580,7 @@ impl<P: SendEvent> App<P> {
 			scrollbar_reveal: Default::default(),
 			fatal: None,
 			export: export::Session::default(),
+			ebook_pages: None,
 		}
 	}
 	/// The desktop preference; `None` when the platform does not report one.
@@ -767,6 +772,7 @@ fn native_event(event: markview_platform::NativeEvent) -> Event {
 			code_points,
 		},
 		NativeEvent::Back => Event::AndroidBack,
+		NativeEvent::EbookPage(forward) => Event::AndroidEbookPage(forward),
 		NativeEvent::Configuration => Event::AndroidConfiguration,
 		NativeEvent::AssetsChanged => Event::NativeAssetsChanged,
 		#[cfg(debug_assertions)]

@@ -31,6 +31,7 @@ impl<P: super::SendEvent> App<P> {
 					return;
 				}
 				self.dialog_open = true;
+				self.sync_ebook_key_input();
 				let proxy = self.proxy.clone();
 				markview_platform::pick_document(move |path| {
 					proxy.send(Event::Picked(path));

@@ -1230,6 +1230,7 @@ fn settings_differing_from_default() -> ReaderSettings {
 		grid_tables: !default.grid_tables,
 		math_dollars_block: !default.math_dollars_block,
 		scroll_speed: 1.5,
+		ebook_mode: !default.ebook_mode,
 		single_instance: !default.single_instance,
 		restore_session: !default.restore_session,
 		footer_path: !default.footer_path,
@@ -1283,6 +1284,7 @@ fn changed_fields(
 		grid_tables,
 		math_dollars_block,
 		scroll_speed,
+		ebook_mode,
 		single_instance,
 		restore_session,
 		footer_path,
@@ -1322,6 +1324,7 @@ fn expected_changes(field: Setting) -> Vec<&'static str> {
 			]
 		}
 		Setting::ScrollSpeed => vec!["scroll_speed"],
+		Setting::EbookMode => vec!["ebook_mode"],
 		Setting::SingleInstance => vec!["single_instance"],
 		Setting::RestoreSession => vec!["restore_session"],
 		Setting::FooterPath => vec!["footer_path"],
@@ -1370,6 +1373,7 @@ fn assert_copied(from: &ReaderSettings, to: &ReaderSettings, field: Setting) {
 			assert_eq!(to.math_dollars_block, from.math_dollars_block);
 		}
 		Setting::ScrollSpeed => assert_eq!(to.scroll_speed, from.scroll_speed),
+		Setting::EbookMode => assert_eq!(to.ebook_mode, from.ebook_mode),
 		Setting::SingleInstance => {
 			assert_eq!(to.single_instance, from.single_instance);
 		}
@@ -1391,7 +1395,7 @@ fn assert_copied(from: &ReaderSettings, to: &ReaderSettings, field: Setting) {
 
 #[test]
 fn setting_all_keeps_the_persisted_order_and_count() {
-	assert_eq!(Setting::COUNT, 20);
+	assert_eq!(Setting::COUNT, 21);
 	assert_eq!(
 		Setting::ALL,
 		[
@@ -1411,6 +1415,7 @@ fn setting_all_keeps_the_persisted_order_and_count() {
 			Setting::CodeblockCopy,
 			Setting::Dialect,
 			Setting::ScrollSpeed,
+			Setting::EbookMode,
 			Setting::SingleInstance,
 			Setting::RestoreSession,
 			Setting::FooterPath,
@@ -1469,6 +1474,7 @@ fn reader_settings_round_trip_through_config_for_non_option_fields() {
 	assert_eq!(back.codeblock_wrap, settings.codeblock_wrap);
 	assert_eq!(back.codeblock_copy, settings.codeblock_copy);
 	assert_eq!(back.scroll_speed, settings.scroll_speed);
+	assert_eq!(back.ebook_mode, settings.ebook_mode);
 	assert_eq!(back.single_instance, settings.single_instance);
 	assert_eq!(back.restore_session, settings.restore_session);
 	assert_eq!(back.footer_path, settings.footer_path);

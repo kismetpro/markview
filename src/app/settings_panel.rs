@@ -73,6 +73,7 @@ pub(super) enum Message {
 	PreviewSize(PreviewKind, PreviewSize),
 	PreviewDelay(PreviewDelay),
 	ScrollSpeed(i8),
+	EbookMode,
 	Reset(Box<ReaderSettings>),
 }
 impl Message {
@@ -132,6 +133,7 @@ impl Message {
 			Command::Settings(SettingsCommand::ScrollSpeed(delta)) => {
 				Self::ScrollSpeed(delta)
 			}
+			Command::Settings(SettingsCommand::EbookMode) => Self::EbookMode,
 			Command::Settings(SettingsCommand::SidebarWidth(
 				sidebar,
 				delta,
@@ -140,9 +142,12 @@ impl Message {
 		})
 	}
 }
+#[derive(Debug)]
 pub(super) enum Effect {
 	Persist(Option<Setting>),
 	Reflow,
+	/// Re-seat the reader on the page its current offset falls in.
+	EbookPage,
 	SidebarResize(crate::settings::Sidebar),
 	ReloadStyles,
 	CloseDropdown,
@@ -281,6 +286,12 @@ impl Component for Model {
 				self.values.step_scroll_speed(delta);
 				Setting::ScrollSpeed
 			}
+			Message::EbookMode => {
+				self.values.ebook_mode = !self.values.ebook_mode;
+				return update
+					.effect(Effect::Persist(Some(Setting::EbookMode)))
+					.effect(Effect::EbookPage);
+			}
 			Message::SingleInstance | Message::RestoreSession => {
 				if matches!(message, Message::RestoreSession) {
 					self.values.restore_session = !self.values.restore_session;
@@ -337,6 +348,18 @@ impl Component for Model {
 mod tests {
 	use super::*;
 	use markview_ui_core::Component;
+
+	#[test]
+	fn ebook_mode_persists_and_requests_the_reflow_that_seats_its_page() {
+		let mut model = Model::default();
+		assert!(!model.values.ebook_mode);
+		let update = model.update(Message::EbookMode);
+		assert!(model.values.ebook_mode);
+		assert!(matches!(
+			update.effects.as_slice(),
+			[Effect::Persist(Some(Setting::EbookMode)), Effect::EbookPage]
+		));
+	}
 
 	#[test]
 	fn preview_size_commands_persist_without_reflowing_the_reader() {

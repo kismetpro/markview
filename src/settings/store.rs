@@ -132,6 +132,8 @@ pub(super) struct Config {
 	pub(super) codeblock_copy: bool,
 	#[serde(rename = "scroll-speed")]
 	pub(super) scroll_speed: f32,
+	#[serde(rename = "ebook-mode")]
+	pub(super) ebook_mode: bool,
 	#[serde(rename = "single-instance")]
 	pub(super) single_instance: bool,
 	#[serde(rename = "restore-session")]

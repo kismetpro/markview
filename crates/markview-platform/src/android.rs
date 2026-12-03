@@ -14,7 +14,13 @@ use jni::{
 	strings::JNIString,
 	sys::jint,
 };
-use std::{path::PathBuf, sync::Mutex};
+use std::{
+	path::PathBuf,
+	sync::{
+		Mutex,
+		atomic::{AtomicBool, Ordering},
+	},
+};
 pub use winit::platform::android::activity::AndroidApp;
 
 static APP: Mutex<Option<AndroidApp>> = Mutex::new(None);
@@ -30,6 +36,7 @@ struct Layout {
 	phone: bool,
 }
 static LAYOUT: Mutex<Option<Layout>> = Mutex::new(None);
+static EBOOK_VOLUME_PAGING: AtomicBool = AtomicBool::new(false);
 
 pub fn initialize(app: AndroidApp) -> Result<()> {
 	*APP.lock().unwrap() = Some(app);
@@ -136,6 +143,19 @@ pub fn clipboard_read() -> Result<String> {
 	})
 	.context("Android pasteText()String")
 	.inspect_err(|error| report_error(&errors::describe(error), false))
+}
+
+/// Publishes whether the native activity may claim volume keys.
+///
+/// The activity asks on its own input thread, where waiting for the reader's
+/// event loop would deadlock. The reader publishes this from the event loop
+/// before any key that could observe it.
+pub fn set_ebook_volume_paging(enabled: bool) {
+	EBOOK_VOLUME_PAGING.store(enabled, Ordering::Release);
+}
+
+fn ebook_volume_paging() -> jni::sys::jboolean {
+	EBOOK_VOLUME_PAGING.load(Ordering::Acquire).into()
 }
 
 // SAFETY: The VM supplies a valid `EnvUnowned` and class for this debug-only test.
@@ -270,6 +290,9 @@ pub fn native_result(
 					crate::events::send(crate::NativeEvent::InputText(text));
 				}
 			}
+			8 => crate::events::send(crate::NativeEvent::EbookPage(
+				path.as_deref() == Some("forward"),
+			)),
 			_ => anyhow::bail!("Unknown Android event kind {kind}"),
 		}
 		Ok(())
@@ -410,6 +433,9 @@ macro_rules! android_entry {
         #[allow(unsafe_code)]
         #[unsafe(no_mangle)]
         pub extern "system" fn Java_io_github_szdytom_markview_MarkviewActivity_nativeSnapshot(env: $crate::android::jni::EnvUnowned, _: $crate::android::jni::objects::JClass) -> $crate::android::jni::sys::jstring { $crate::android::snapshot(env) }
+        #[allow(unsafe_code)]
+        #[unsafe(no_mangle)]
+        pub extern "system" fn Java_io_github_szdytom_markview_MarkviewActivity_nativeEbookVolumePaging(_: $crate::android::jni::EnvUnowned, _: $crate::android::jni::objects::JClass) -> $crate::android::jni::sys::jboolean { $crate::android::ebook_volume_paging() }
         #[cfg(debug_assertions)]
         #[allow(unsafe_code)]
         #[unsafe(no_mangle)]

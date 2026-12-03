@@ -13,6 +13,7 @@ pub mod linebreak;
 pub mod math;
 mod microtype;
 pub mod paginate;
+pub mod pagination;
 pub mod profile;
 pub mod scene;
 pub mod search;

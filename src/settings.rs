@@ -173,6 +173,8 @@ pub struct ReaderSettings {
 	/// Multiplies every scroll request. The desktop's own speed is the
 	/// baseline; this is the only handle where the platform reports none.
 	pub scroll_speed: f32,
+	/// Present one screen-sized page at a time and turn pages instantly.
+	pub ebook_mode: bool,
 	pub single_instance: bool,
 	pub restore_session: bool,
 	/// Whether the idle footer shows the open document's absolute path and
@@ -213,6 +215,7 @@ impl Default for ReaderSettings {
 			codeblock_wrap: false,
 			codeblock_copy: true,
 			scroll_speed: 1.0,
+			ebook_mode: false,
 			single_instance: markview_platform::mobile_session(),
 			restore_session: markview_platform::mobile_session(),
 			footer_path: false,
@@ -286,6 +289,7 @@ pub enum Setting {
 	/// The whole reading dialect: the flavor preset and extension toggles.
 	Dialect,
 	ScrollSpeed,
+	EbookMode,
 	SingleInstance,
 	RestoreSession,
 	FooterPath,

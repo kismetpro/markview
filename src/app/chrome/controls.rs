@@ -281,6 +281,21 @@ fn rows(settings: &ReaderSettings, phone: bool) -> Vec<Row> {
 			.value(format!("{:.0} px", settings.width)),
 		);
 	}
+	rows.push(
+		Row::new(
+			t.settings_ebook_mode(),
+			vec![action(
+				if settings.ebook_mode {
+					t.settings_on()
+				} else {
+					t.settings_off()
+				},
+				settings.ebook_mode,
+				Command::Settings(SettingsCommand::EbookMode),
+			)],
+		)
+		.section(t.section_ebook()),
+	);
 	rows.extend([
 		Row::new(
 			t.settings_alignment(),

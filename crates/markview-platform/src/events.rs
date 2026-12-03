@@ -15,6 +15,8 @@ pub enum NativeEvent {
 		code_points: bool,
 	},
 	Back,
+	/// A claimed volume key, `true` forward.
+	EbookPage(bool),
 	Configuration,
 	AssetsChanged,
 	#[cfg(debug_assertions)]

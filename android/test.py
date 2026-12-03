@@ -139,7 +139,7 @@ def main(argv=None):
     parser.add_argument("--serial", default="emulator-5554")
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--filter", action="append", metavar="GLOB", help="Select test class names with a shell glob; repeat to include more classes")
-    for flag, name in (("session", "SessionTest"), ("lifecycle", "LifecycleTest"), ("mermaid", "MermaidTest"), ("links", "LinksTest"), ("layout", "LayoutTest")):
+    for flag, name in (("session", "SessionTest"), ("lifecycle", "LifecycleTest"), ("mermaid", "MermaidTest"), ("links", "LinksTest"), ("layout", "LayoutTest"), ("ebook", "EbookTest")):
         selection.add_argument("--" + flag + "-only", dest="only", action="store_const", const=name, help="Run only " + name)
     parser.add_argument("--list", action="store_true", help="List available matching cases without building or connecting to a device")
     parser.add_argument("--shuffle", type=int, metavar="SEED", help="Shuffle cases reproducibly with this seed")
@@ -164,7 +164,7 @@ def main(argv=None):
 
     sdk = sdk_directory()
     build = ROOT / "target/android"
-    suffix = {"LinksTest": "-links", "MermaidTest": "-mermaid", "LifecycleTest": "-lifecycle", "LayoutTest": "-boundary", "SessionTest": "-session"}.get(args.only, "")
+    suffix = {"LinksTest": "-links", "MermaidTest": "-mermaid", "LifecycleTest": "-lifecycle", "LayoutTest": "-boundary", "SessionTest": "-session", "EbookTest": "-ebook"}.get(args.only, "")
     artifacts = ROOT / "artifacts/android" / (args.layout + suffix)
     artifacts.mkdir(parents=True, exist_ok=True)
     build_tests(sdk, build)

@@ -1080,6 +1080,7 @@ impl<P: SendEvent> App<P> {
 			return;
 		}
 		self.dialog_open = true;
+		self.sync_ebook_key_input();
 		let proxy = self.proxy.clone();
 		markview_platform::pick_folder(move |path| {
 			proxy.send(Event::Picked(path))
@@ -1089,6 +1090,7 @@ impl<P: SendEvent> App<P> {
 	pub(super) fn toggle_folder(&mut self) {
 		if self.tab_strip.phone {
 			self.set_folder_open(!self.phone_folder_open());
+			self.sync_ebook_key_input();
 			self.refresh_hover();
 			self.redraw();
 			return;
@@ -1102,6 +1104,7 @@ impl<P: SendEvent> App<P> {
 			self.interaction.close_outline();
 		}
 		self.interaction.widgets.captured = None;
+		self.sync_ebook_key_input();
 		self.request(false);
 		self.refresh_hover();
 		self.redraw();

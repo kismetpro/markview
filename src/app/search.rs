@@ -297,6 +297,7 @@ impl<P: SendEvent> App<P> {
 		);
 		self.readers.session.search.input.select_all(&mut self.ui);
 		self.sync_input();
+		self.sync_ebook_key_input();
 		self.search_tick();
 		self.redraw();
 	}
@@ -307,6 +308,7 @@ impl<P: SendEvent> App<P> {
 		self.readers.session.search.pending_navigation = false;
 		self.reflow_at = Some(Instant::now());
 		self.readers.session.search.queued_navigation = None;
+		self.sync_ebook_key_input();
 		self.redraw();
 	}
 	/// Saves whether the search box owns the keyboard before a tab switch.

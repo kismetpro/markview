@@ -29,6 +29,7 @@ enum Tap {
 	Input(TextField),
 	Link(markview_layout::scene::LinkTarget),
 	Image(String),
+	Page(bool),
 	CloseViewer,
 	CloseQuickOpen,
 	ClearSelection,
@@ -259,6 +260,9 @@ impl<P: super::SendEvent> App<P> {
 		}
 		if let Some((src, _)) = self.image_at_cursor() {
 			return Some(Tap::Image(src));
+		}
+		if let Some(forward) = self.ebook_zone(x, y) {
+			return Some(Tap::Page(forward));
 		}
 		Some(Tap::ClearSelection)
 	}
@@ -680,6 +684,10 @@ impl<P: super::SendEvent> App<P> {
 				self.open_viewer_at_cursor();
 				None
 			}
+			Some(Tap::Page(forward)) => {
+				self.ebook_turn(forward);
+				None
+			}
 			Some(Tap::CloseQuickOpen) => {
 				self.close_quick_open();
 				None
@@ -694,10 +702,12 @@ impl<P: super::SendEvent> App<P> {
 			Some(Tap::ClearSelection) => {
 				self.interaction.clear_selection();
 				self.interaction.close_outline();
+				self.sync_ebook_key_input();
 				None
 			}
 			Some(Tap::DismissDropdown) => {
 				self.close_dropdown();
+				self.sync_ebook_key_input();
 				None
 			}
 			None => None,
@@ -733,6 +743,9 @@ impl<P: super::SendEvent> App<P> {
 		self.gestures.swipe_distance += delta.0;
 		if let Some((_, motion)) = &mut self.gestures.motion {
 			motion.sample(delta, Instant::now());
+		}
+		if matches!(capture.tap, Some(Tap::Page(_))) {
+			return;
 		}
 		self.pan_gesture(capture.surface, delta);
 		if phase == TouchPhase::Ended {

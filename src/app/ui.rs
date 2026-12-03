@@ -180,6 +180,10 @@ impl<P: super::SendEvent> App<P> {
 						self.setting_changed(field)
 					}
 					settings_panel::Effect::Reflow => self.request(false),
+					settings_panel::Effect::EbookPage => {
+						self.ebook_pages = None;
+						self.ebook_settle();
+					}
 					settings_panel::Effect::SidebarResize(sidebar) => {
 						self.sidebar_resized(sidebar)
 					}
@@ -204,6 +208,7 @@ impl<P: super::SendEvent> App<P> {
 				Effect::Fonts(effect) => self.font_effect(effect),
 			}
 		}
+		self.sync_ebook_key_input();
 		if update.invalidation != markview_ui_core::Invalidation::None {
 			self.refresh_hover();
 			self.redraw();

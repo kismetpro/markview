@@ -82,11 +82,11 @@ macro_rules! settings_schema {
 	) => {
 		impl Setting {
 			/// Every persisted setting, in the order the settings page resets.
-			pub const ALL: [Self; 24] =
+			pub const ALL: [Self; 25] =
 				[ $( Setting::$variant $(($arg))? ),* ];
 			/// The number of `Setting` variants.
 			#[allow(dead_code, reason = "The settings tests assert this count.")]
-			pub const COUNT: usize = 20;
+			pub const COUNT: usize = 21;
 		}
 		impl ReaderSettings {
 			pub fn copy_field(&mut self, other: &Self, field: Setting) {
@@ -163,6 +163,7 @@ settings_schema! {
 		CodeblockCopy => codeblock_copy : codeblock_copy, copy;
 		Dialect => markdown_flavor : markdown_flavor, copy, special: copy_dialect;
 		ScrollSpeed => scroll_speed : scroll_speed, copy;
+		EbookMode => ebook_mode : ebook_mode, copy;
 		SingleInstance => single_instance : single_instance, copy,
 			special: copy_single_instance;
 		RestoreSession => restore_session : restore_session, copy;

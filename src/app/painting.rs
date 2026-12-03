@@ -73,9 +73,13 @@ impl<P: super::SendEvent> App<P> {
 		self.refresh_quick_open_preview();
 		let overlay = self.overlay();
 		self.sync_native_frame();
+		if self.ebook_mode() {
+			self.ebook_settle();
+		}
+		self.sync_ebook_key_input();
 		let (_, _, scale) = self.dimensions();
 		let insets = self.insets();
-		let geometry = self.view_geometry();
+		let geometry = self.ebook_view_geometry();
 		let view = View {
 			selection: self.interaction.selection,
 			revision: self.readers.session.accepted_revision,
