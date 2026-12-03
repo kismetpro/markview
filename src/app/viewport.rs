@@ -98,7 +98,7 @@ impl<P: super::SendEvent> App<P> {
 	) -> markview_interaction::DocumentInteraction<'_> {
 		markview_interaction::DocumentInteraction {
 			snapshot: &self.readers.session.display.snapshot,
-			viewport: self.view_geometry(),
+			viewport: self.ebook_reading_geometry(),
 			horizontal: &self.readers.session.display.horizontal,
 			revision: self.readers.session.accepted_revision,
 		}

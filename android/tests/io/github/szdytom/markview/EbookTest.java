@@ -12,12 +12,13 @@ public class EbookTest extends AndroidTest {
         revealEbookMode();
         tap("EbookMode");
         JSONObject enabled = waitFor(s ->
-            s.optBoolean("ebook_mode") && s.optBoolean("ebook_volume_paging"));
+            s.optBoolean("ebook_mode") && !s.optBoolean("ebook_volume_paging"));
         JSONArray splits = enabled.getJSONObject("ebook_page").getJSONArray("starts");
         require(splits.length() > 0, "E-book mode splits the document into pages");
         screenshot("ebook-mode");
         pressKey(KeyEvent.KEYCODE_BACK);
-        waitFor(s -> s.optString("panel").equals("Closed") && s.optBoolean("ready"));
+        waitFor(s -> s.optString("panel").equals("Closed") && s.optBoolean("ready")
+            && s.optBoolean("ebook_volume_paging"));
 
         JSONObject paged = state();
         double first = paged.getDouble("scroll");
@@ -33,8 +34,12 @@ public class EbookTest extends AndroidTest {
         float x = (float)(before.getJSONArray("dimensions").getDouble(0) * 0.8);
         float y = (float)(before.getJSONArray("dimensions").getDouble(1) * 0.5);
         swipe(x, y, x, y);
-        waitFor(s -> s.optDouble("scroll") > first);
+        waitFor(s -> Math.abs(s.optDouble("scroll") - second) < 0.01);
+        swipe(x - 100, y, x - 100, y);
+        waitFor(s -> Math.abs(s.optDouble("scroll") - first) < 0.01);
         swipe(x, y, x, y);
+        waitFor(s -> Math.abs(s.optDouble("scroll") - second) < 0.01);
+        swipe(x - 100, y, x - 100, y);
         waitFor(s -> Math.abs(s.optDouble("scroll") - first) < 0.01);
         screenshot("ebook-page");
 
@@ -43,6 +48,8 @@ public class EbookTest extends AndroidTest {
         revealEbookMode();
         tap("EbookMode");
         waitFor(s -> !s.optBoolean("ebook_mode") && !s.optBoolean("ebook_volume_paging"));
+        pressKey(KeyEvent.KEYCODE_BACK);
+        waitFor(s -> s.optString("panel").equals("Closed") && s.optBoolean("ready"));
         pressKey(KeyEvent.KEYCODE_VOLUME_DOWN);
         double unchanged = state().getDouble("scroll");
         require(Math.abs(unchanged - first) < 0.01,

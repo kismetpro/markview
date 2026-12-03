@@ -115,6 +115,13 @@ pub fn pages(
 					&& line.top < candidate
 			})
 			.map_or(candidate, LineSpan::break_before);
+		// A span taller than a page may start after the current one and put
+		// its break before the current start. A page must always advance.
+		let next = if next > current + 0.5 {
+			next
+		} else {
+			candidate
+		};
 		starts.push(next);
 		current = next;
 	}
@@ -158,6 +165,14 @@ mod tests {
 		let starts: Vec<f32> = pages.starts;
 		assert!(starts.windows(2).all(|pair| pair[1] > pair[0]));
 		assert!(starts.iter().all(|start| *start < 401.0));
+	}
+
+	#[test]
+	fn a_tall_line_beginning_after_the_first_page_still_advances() {
+		let lines = [line(0.0, 20.0), line(700.0, 1_200.0)];
+		let pages = pages(0.0, 1_250.0, &lines, PageSize::new(500.0));
+		assert!(pages.starts.len() >= 2);
+		assert!(pages.starts.windows(2).all(|pair| pair[1] > pair[0]));
 	}
 
 	#[test]

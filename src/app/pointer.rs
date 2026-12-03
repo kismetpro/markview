@@ -572,14 +572,6 @@ impl<P: super::SendEvent> App<P> {
 		if self.pointer_in_panel() {
 			return;
 		}
-		let (x, y) = self.interaction.pointer.cursor();
-		if self.ebook_zone(x, y).is_some()
-			&& !self.interaction.overlays.dropdown_open()
-		{
-			self.interaction.widgets.focus = None;
-			self.readers.session.cancel_scroll_animation();
-			return;
-		}
 		self.interaction.widgets.focus = None;
 		if self.press_scrollbar() {
 			return;
@@ -647,15 +639,6 @@ impl<P: super::SendEvent> App<P> {
 			self.redraw();
 			return;
 		}
-		if !self.interaction.pointer.dragged()
-			&& let Some(forward) = self.ebook_zone(point.0, point.1)
-		{
-			self.readers.session.cancel_scroll_animation();
-			self.ebook_turn(forward);
-			self.refresh_hover();
-			self.redraw();
-			return;
-		}
 		if self.interaction.overlays.modal_open()
 			|| self.interaction.overlays.quick_open.open()
 		{
@@ -674,6 +657,10 @@ impl<P: super::SendEvent> App<P> {
 			// A click that selected nothing and hit no link opens the
 			// viewer when it landed on an image.
 			self.open_viewer_at_cursor();
+		} else if !self.interaction.pointer.dragged()
+			&& let Some(forward) = self.ebook_zone(point.0, point.1)
+		{
+			self.ebook_turn(forward);
 		}
 		self.refresh_hover();
 		self.redraw();

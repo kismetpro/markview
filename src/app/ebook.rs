@@ -85,6 +85,16 @@ fn pagination(
 	for start in &mut pages.starts {
 		*start += offset;
 	}
+	// The continuous reader stops at `scroll_limit`, so a page start beyond
+	// that one could never be reached. Keep the final page at the bottom of
+	// the readable extent; its overlap with the previous page is harmless.
+	let limit = snapshot.scroll_limit(viewport);
+	pages.offset = pages.offset.min(limit.max(0.0));
+	pages.starts.retain(|start| *start <= limit + 0.5);
+	let last = pages.starts.last().copied().unwrap_or(pages.offset);
+	if limit > last + 0.5 {
+		pages.starts.push(limit);
+	}
 	(pages, height)
 }
 
@@ -145,36 +155,28 @@ impl<P: SendEvent> App<P> {
 		&self.ebook_pages.as_ref().unwrap().pages
 	}
 
-	/// The start and end of the page shown at the current offset.
-	pub(super) fn ebook_page(&mut self) -> Option<(f32, f32)> {
-		if !self.ebook_mode() {
-			return None;
-		}
-		self.ebook_pagination();
-		let cache = self.ebook_pages.as_ref()?;
-		let start = self.readers.session.scrolling.offset;
-		let end = cache
-			.pages
-			.starts
-			.iter()
-			.copied()
-			.find(|next| *next > start + 0.5)
-			.unwrap_or(cache.height);
-		Some((start, end))
-	}
-
 	/// Snaps the current offset to the page that contains it.
 	pub(super) fn ebook_settle(&mut self) {
 		if !self.ebook_mode() {
 			return;
 		}
-		let viewport = self.viewport();
-		let offset = self.readers.session.scrolling.offset;
-		let start = self.ebook_pagination().page_start(offset);
+		// Compute the list before borrowing the offset: the cache borrows
+		// `self` mutably, and the page start needs the later value.
+		self.ebook_pagination();
 		self.readers.session.cancel_scroll_animation();
-		self.readers.session.scrolling.offset = start;
+		self.readers.session.scrolling.offset = self
+			.ebook_pages
+			.as_ref()
+			.unwrap()
+			.pages
+			.page_start(self.readers.session.scrolling.offset);
 		self.readers.session.scrolling.target = None;
-		self.readers.session.resolve_scroll(viewport);
+		self.readers.session.scrolling.fit(
+			markview_interaction::ScrollBounds {
+				max: self.readers.session.display.snapshot.height,
+				complete: true,
+			},
+		);
 	}
 
 	/// Turns one page. `forward` chooses the next page; otherwise the previous.
@@ -214,16 +216,20 @@ impl<P: SendEvent> App<P> {
 					(current > pages.offset + 0.5).then_some(pages.offset)
 				})
 		};
-		let Some(next) = next
-			.filter(|next| (*next - current).abs() > 0.5)
-			.map(|next| next.min(max))
+		let Some(next) = next.filter(|next| (*next - current).abs() > 0.5)
 		else {
 			return false;
 		};
+		let next = next.min(max);
 		self.readers.session.cancel_scroll_animation();
 		self.readers.session.scrolling.offset = next;
 		self.readers.session.scrolling.target = None;
-		self.readers.session.resolve_scroll(viewport);
+		self.readers.session.scrolling.fit(
+			markview_interaction::ScrollBounds {
+				max: self.readers.session.display.snapshot.height,
+				complete: true,
+			},
+		);
 		// A seek reuses whatever part of the layout the worker already
 		// published, instead of waiting for a viewport-sized prefix.
 		self.worker
@@ -245,11 +251,41 @@ impl<P: SendEvent> App<P> {
 		{
 			return None;
 		}
-		let clip = self.view_geometry().clip();
+		let clip = self.ebook_reading_geometry().clip();
 		if !clip.contains(x, y) {
 			return None;
 		}
 		Some(x >= clip.x + clip.w * 0.5)
+	}
+
+	/// The reading geometry a rendered page uses, from the current cache.
+	///
+	/// Hit testing uses this too, so a point below a backed-up page break is
+	/// neither visible nor clickable until the reader turns the page.
+	pub(super) fn ebook_reading_geometry(
+		&self,
+	) -> markview_layout::scene::Viewport {
+		let mut geometry = self.view_geometry();
+		if !self.ebook_mode() {
+			return geometry;
+		}
+		let Some(cache) = self.ebook_pages.as_ref() else {
+			return geometry;
+		};
+		let start = self.readers.session.scrolling.offset;
+		let end = cache
+			.pages
+			.starts
+			.iter()
+			.copied()
+			.find(|next| *next > start + 0.5)
+			.unwrap_or(cache.height);
+		if end <= start {
+			return geometry;
+		}
+		geometry.bottom =
+			(geometry.height - geometry.top - (end - start)).max(0.0);
+		geometry
 	}
 
 	/// The reading viewport that shows one page and no sliver of the next.
@@ -261,21 +297,8 @@ impl<P: SendEvent> App<P> {
 	pub(super) fn ebook_view_geometry(
 		&mut self,
 	) -> markview_layout::scene::Viewport {
-		let mut geometry = self.view_geometry();
-		if !self.ebook_mode() {
-			return geometry;
-		}
-		let Some((start, end)) = self.ebook_page() else {
-			return geometry;
-		};
-		if end <= start {
-			return geometry;
-		}
-		// `Viewport::clip` subtracts `bottom` from the window height, so a
-		// document-space break becomes a window-space bottom inset.
-		geometry.bottom =
-			(geometry.height - geometry.top - (end - start)).max(0.0);
-		geometry
+		self.ebook_pagination();
+		self.ebook_reading_geometry()
 	}
 }
 
@@ -343,6 +366,30 @@ mod tests {
 		assert!(app.ebook_turn(false));
 		assert!(app.readers.session.scrolling.offset < after);
 		assert_eq!(app.readers.session.scrolling.offset, first);
+	}
+
+	#[test]
+	fn repeated_turns_reach_the_bottom_of_the_document() {
+		let mut app = app_with(&"word ".repeat(4_000), 300.0);
+		app.preferences.values.ebook_mode = true;
+		app.ebook_settle();
+		let mut turns = 0;
+		while app.ebook_turn(true) {
+			turns += 1;
+			assert!(turns < 1_000, "page turns must terminate");
+		}
+		let limit = app
+			.readers
+			.session
+			.display
+			.snapshot
+			.scroll_limit(app.viewport());
+		assert!(
+			app.readers.session.scrolling.offset >= limit - 0.5,
+			"last page reaches the document end: {} of {}",
+			app.readers.session.scrolling.offset,
+			limit
+		);
 	}
 
 	#[test]
