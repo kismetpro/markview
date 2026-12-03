@@ -154,7 +154,7 @@ pub fn set_ebook_volume_paging(enabled: bool) {
 	EBOOK_VOLUME_PAGING.store(enabled, Ordering::Release);
 }
 
-fn ebook_volume_paging() -> jni::sys::jboolean {
+pub fn ebook_volume_paging() -> jni::sys::jboolean {
 	EBOOK_VOLUME_PAGING.load(Ordering::Acquire).into()
 }
 

@@ -13,6 +13,39 @@ fn drawn(interaction: &InteractionState) -> crate::app::widgets::Drawn<'_> {
 }
 
 #[test]
+fn the_general_page_offers_ebook_paging_in_every_language() {
+	let mut ui = crate::test_support::shaper();
+	for lang in Lang::ALL {
+		let mut settings = ReaderSettings {
+			lang: Some(*lang),
+			..Default::default()
+		};
+		for enabled in [false, true] {
+			settings.ebook_mode = enabled;
+			let id = Command::Settings(SettingsCommand::EbookMode).widget_id();
+			let form = crate::app::chrome::controls::form(
+				&mut ui, &settings, 0.0, 900.0, 900.0,
+			);
+			let form = crate::app::chrome::controls::form(
+				&mut ui,
+				&settings,
+				form.reveal(id),
+				900.0,
+				900.0,
+			);
+			let button = form
+				.visible_buttons()
+				.into_iter()
+				.find(|b| {
+					b.action == Command::Settings(SettingsCommand::EbookMode)
+				})
+				.unwrap_or_else(|| panic!("{lang:?}: missing e-book mode"));
+			assert_eq!(button.active, enabled);
+		}
+	}
+}
+
+#[test]
 fn settings_expose_independent_sidebar_widths_in_every_layout_and_language() {
 	let mut ui = crate::test_support::shaper();
 	for lang in Lang::ALL {
