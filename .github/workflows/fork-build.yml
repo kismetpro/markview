@@ -70,20 +70,87 @@ jobs:
       - uses: ./.github/actions/setup-android
         id: android
         with:
-          cache-key: fork-android-debug
-      - name: Build arm64 debug APK
-        run: python3 android/build.py --abi arm64-v8a
+          cache-key: fork-android-release
+      - name: Build arm64 release APK
+        run: python3 android/build.py --release --abi arm64-v8a
       - name: Verify and stage the APK
         env:
           BUILD_TOOLS: ${{ steps.android.outputs.build-tools }}
         run: |
-          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify target/android/markview-android-debug.apk
-          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/zipalign" -c -P 16 4 target/android/markview-android-debug.apk
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify target/android/markview-android-release.apk
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/zipalign" -c -P 16 4 target/android/markview-android-release.apk
           mkdir -p out
-          cp target/android/markview-android-debug.apk out/markview-arm64-debug.apk
+          cp target/android/markview-android-release.apk out/markview-arm64-release.apk
       - uses: actions/upload-artifact@v7
         with:
-          name: markview-arm64-debug-apk
-          path: out/markview-arm64-debug.apk
+          name: markview-arm64-release-apk
+          path: out/markview-arm64-release.apk
           if-no-files-found: error
           retention-days: 90
+
+  android-test:
+    # On-device evidence is opt-in; the Rust job and release build run on every push.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      DISPLAY: ':99'
+      LIBGL_ALWAYS_SOFTWARE: 'true'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Read Android build configuration
+        id: config
+        run: python3 android/config.py >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ steps.config.outputs.java-version }}
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ steps.config.outputs.rust-version }}
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install instrumentation build tools
+        env:
+          TARGET_SDK: ${{ steps.config.outputs.target-sdk }}
+          BUILD_TOOLS: ${{ steps.config.outputs.build-tools }}
+          NDK_VERSION: ${{ steps.config.outputs.ndk }}
+        run: |
+          bash scripts/ci_retry.sh sdkmanager "platforms;android-$TARGET_SDK" "build-tools;$BUILD_TOOLS" "ndk;$NDK_VERSION"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+      - name: Build x86_64 emulator APK
+        run: python3 android/build.py --abi x86_64
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Set up software Vulkan and a headless display
+        run: |
+          bash scripts/ci_install_packages.sh mesa-vulkan-drivers libgl1-mesa-dri xvfb
+          echo "VK_DRIVER_FILES=$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)" >> "$GITHUB_ENV"
+          Xvfb :99 -screen 0 1280x1024x24 -nolisten tcp > "$RUNNER_TEMP/xvfb.log" 2>&1 &
+      - name: Run e-book paging on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          emulator-build: 13784423
+          cores: 4
+          ram-size: 4096M
+          disable-linux-hw-accel: false
+          emulator-options: -no-window -gpu host -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: python3 android/test.py --serial emulator-5554 --layout phone --ebook-only --timeout 600
+      - name: Upload Android reports and screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: markview-ebook-android-tests
+          path: artifacts/android/
+          if-no-files-found: warn
