@@ -1241,6 +1241,10 @@ impl<P: super::SendEvent> App<P> {
 
 	pub(super) fn present_disclosures(&mut self) {
 		self.readers.session.present_disclosures(self.viewport());
+		self.ebook_pages = None;
+		if self.ebook_mode() {
+			self.ebook_settle();
+		}
 		self.interaction.selection_counts = None;
 	}
 

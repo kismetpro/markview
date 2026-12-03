@@ -160,6 +160,16 @@ impl<P: super::SendEvent> App<P> {
 		};
 		match result {
 			Ok(()) => {
+				if self.ebook_mode() {
+					// A heading or footnote is a page-sized destination in
+					// e-book mode; it must not leave a partial page behind.
+					self.ebook_pages = None;
+					self.ebook_settle();
+					self.status.clear();
+					self.sync_ebook_key_input();
+					self.redraw();
+					return;
+				}
 				// A resolved anchor lands where it was queued; ease there from
 				// where the reader was rather than snapping.
 				let to = self.readers.session.scrolling.offset;
