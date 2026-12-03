@@ -30,6 +30,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
       - uses: dtolnay/rust-toolchain@1.100.0
         with:
           components: rustfmt
@@ -49,8 +51,14 @@ jobs:
           cargo test -p markview --locked --lib lang::tests::
       - name: Source formatting
         run: cargo fmt --all -- --check
+      - name: Android control and settings labels
+        run: cargo test -p markview --locked --lib the_general_page_offers_ebook_paging_in_every_language
       - name: Android build orchestration tests
         run: python3 -m unittest discover -s android -p 'test_build.py'
+      - name: Changelog conventions
+        run: |
+          python3 scripts/check_changelog.py
+          python3 -m unittest discover -s scripts -p 'test_check_changelog.py'
 
   apk:
     runs-on: ubuntu-24.04

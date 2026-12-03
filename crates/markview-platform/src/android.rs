@@ -44,6 +44,7 @@ pub fn initialize(app: AndroidApp) -> Result<()> {
 }
 pub fn shutdown() {
 	REQUESTS.lock().unwrap().clear();
+	EBOOK_VOLUME_PAGING.store(false, Ordering::Release);
 	APP.lock().unwrap().take();
 	crate::shutdown_events();
 }

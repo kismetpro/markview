@@ -42,6 +42,16 @@ Tabs and positions survive rotation and Activity recreation. Settings and fonts
 live in private app storage, so desktop “open settings/fonts folder” controls are
 absent. Scroll speed is hidden because it does not affect touch scrolling.
 
+## E-ink paging
+
+Turn on **Settings → Generic → E-ink paging** to show one screen-sized page at a
+time. The page changes immediately, without scrolling animation, which avoids
+ghosting on electronic-paper displays. Tap the left or right half of the reading
+area, or press Volume Up/Down, to turn backward or forward. Links, images and
+toolbar controls keep their own taps. Settings pages, search, dialogs and text
+fields release the volume keys to the system; the setting itself is saved and
+survives restarts.
+
 ## Export
 
 The export panel uses Android's save dialog, then opens the result in an installed
