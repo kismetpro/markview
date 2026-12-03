@@ -139,7 +139,10 @@ impl<P: super::SendEvent> App<P> {
 	/// is currently shown. Pointer motion uses this to decide what may reveal
 	/// it.
 	pub(super) fn document_scrollbar_geometry(&self) -> Option<Scrollbar> {
-		if self.interaction.panel_open()
+		// E-book pages turn instantly; a draggable scrollbar would offer
+		// continuous motion the mode exists to avoid.
+		if self.ebook_mode()
+			|| self.interaction.panel_open()
 			|| self.interaction.overlays.outline.open()
 			|| self.readers.session.layout_pending
 		{

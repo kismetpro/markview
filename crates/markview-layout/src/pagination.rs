@@ -16,12 +16,6 @@ pub struct ScreenPagination {
 }
 
 impl ScreenPagination {
-	/// Whether a page starts at `y`, allowing a sub-pixel reading of geometry.
-	pub fn starts_at(&self, y: f32) -> bool {
-		(y - self.offset).abs() < 0.5
-			|| self.starts.iter().any(|start| (*start - y).abs() < 0.5)
-	}
-
 	/// The start of the page that contains `y`.
 	pub fn page_start(&self, y: f32) -> f32 {
 		let at = self.starts.partition_point(|start| *start <= y + 0.5);
@@ -30,19 +24,6 @@ impl ScreenPagination {
 		} else {
 			self.starts[at - 1]
 		}
-	}
-
-	/// Starts to keep in sync with a layout pass covering `known_height`.
-	///
-	/// Layout publishes prefixes. The page starts in that prefix are already
-	/// final, so a reader can page while the remaining blocks are laid out.
-	pub fn visible_pages(
-		&self,
-		known_height: f32,
-	) -> impl Iterator<Item = f32> {
-		std::iter::once(self.offset)
-			.chain(self.starts.iter().copied())
-			.take_while(move |start| *start < known_height.max(0.0))
 	}
 
 	/// The latest page start that is less than `height`, or `None` when the

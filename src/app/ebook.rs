@@ -15,25 +15,6 @@ pub(super) struct PaginationCache {
 	pub(super) pages: ScreenPagination,
 }
 
-impl PaginationCache {
-	/// Whether a line crossing the bottom of `start` stops at `end`.
-	///
-	/// The next page begins `end`; a row that crosses it must be drawn in
-	/// two pieces so its lower half stays on this page.
-	fn clips_at(&self, start: f32, end: f32) -> bool {
-		!self.at_end(start) && !self.at_end(end)
-	}
-
-	fn at_end(&self, y: f32) -> bool {
-		y >= self.height - 0.5
-			|| self
-				.pages
-				.starts
-				.last()
-				.is_some_and(|last| *last <= y + 0.5)
-	}
-}
-
 /// The page starts the current layout and viewport produce.
 fn pagination(
 	snapshot: &LayoutSnapshot,
@@ -64,12 +45,10 @@ fn pagination(
 			}
 		}
 		for (command, draw) in layout.draws.iter().enumerate() {
-			let vertical = match draw {
-				Draw::Image { .. } | Draw::Math { .. } | Draw::Icon { .. } => {
-					true
-				}
-				_ => false,
-			};
+			let vertical = matches!(
+				draw,
+				Draw::Image { .. } | Draw::Math { .. } | Draw::Icon { .. }
+			);
 			if !vertical {
 				continue;
 			}
@@ -289,10 +268,7 @@ impl<P: SendEvent> App<P> {
 		let Some((start, end)) = self.ebook_page() else {
 			return geometry;
 		};
-		let Some(cache) = self.ebook_pages.as_ref() else {
-			return geometry;
-		};
-		if !cache.clips_at(start, end) {
+		if end <= start {
 			return geometry;
 		}
 		// `Viewport::clip` subtracts `bottom` from the window height, so a
